@@ -1,0 +1,32 @@
+{
+  "name": "@zzzyzh/ctools",
+  "version": "3.2.1",
+  "description": "Codex Tools command launcher",
+  "license": "MIT",
+  "homepage": "https://github.com/zzzyzh/cli-tools",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzzyzh/cli-tools.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zzzyzh/cli-tools/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "ctools": "bin/ctools.js"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "@zzzyzh/ctools-darwin-arm64": "3.2.1",
+    "@zzzyzh/ctools-darwin-x64": "3.2.1",
+    "@zzzyzh/ctools-win32-x64": "3.2.1"
+  }
+}

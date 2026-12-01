@@ -1,0 +1,23 @@
+{
+  "name": "@zzzyzh/ctools-darwin-arm64",
+  "version": "3.2.1",
+  "description": "Codex Tools native CLI for macOS Apple Silicon",
+  "license": "MIT",
+  "homepage": "https://github.com/zzzyzh/cli-tools",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzzyzh/cli-tools.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "files": [
+    "bin/ctools"
+  ]
+}
