@@ -782,6 +782,7 @@ async fn verification_timeout_never_rolls_back_running_state() {
     )
     .unwrap();
     let mut newer = json_file(&f.paths.global()).unwrap();
+    newer["local-projects"] = json!({});
     newer["synthetic-new-ui-state"] = json!("keep");
     fs::write(f.paths.global(), serde_json::to_vec_pretty(&newer).unwrap()).unwrap();
     let before = tracked_tree(f.paths.codex_home.parent().unwrap());
