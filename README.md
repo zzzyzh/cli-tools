@@ -1,26 +1,28 @@
 # cli-tools
 
-在终端管理 **Codex** 账号，切换账号后继续查看同一目录下的本地会话。
+在终端管理 **Codex** 和 **agy**（Antigravity CLI）账号，以及 Codex 本地会话。
 
 ```bash
-ctools switch work
+ctools codex switch work
+ctools agy switch personal
 ```
 
-- **多账号**：导入账号、查看额度，按名称、序号或可用额度切换。
-- **绑定目录**：为账号库保存一个 `CODEX_HOME`，也可以在单次命令中指定目录。
-- **共享本地历史**：切换成功后把所选目录内的会话标记为 `account_scoped: false`。同一台机器上使用该目录的不同 Codex 账号都可以看到这些会话。
-- **桌面端**：保留 Codex Tools 的账号管理、用量统计和 API 反代。详见 [桌面使用指南](how%20to%20use.md)和 [API 反代文档](docs/api-proxy.md)。
+- 导入多个 **Codex 账号**，查看用量和额度，按名称、序号或剩余额度切换
+- 切换账号后继续查看同一 Codex 目录里的**历史会话**
+- 为账号库绑定 `CODEX_HOME`，也可在单次命令中指定目录
+- 保存多个 **agy 账号**，按名称、序号或邮箱切换 agy 登录
+- **桌面端**支持账号管理、用量统计和 API 反代。详见 [桌面使用指南](how%20to%20use.md)和 [API 反代文档](docs/api-proxy.md)
 
 ## 安装
 
-在 macOS 或 Linux 上运行仓库里的构建脚本。需要 Rust stable。macOS 需要 Xcode Command Line Tools，Linux 需要 GTK 和 WebKit 开发依赖。
+构建需要 Rust stable。macOS 需要 Xcode Command Line Tools，Linux 需要 GTK 和 WebKit 开发依赖。使用 `ctools codex login` 时还需安装 Codex CLI。
 
 ```bash
-./build.sh
-ctools doctor
+./build.sh             # 构建并将 ctools 链接到 ~/.local/bin
+ctools codex doctor    # 检查本机环境
 ```
 
-脚本会将 `ctools` 链接到 `~/.local/bin`。也可以只编译原生 CLI，Windows 生成 `ctools.exe`。
+也可以只编译原生 CLI。Windows 生成 `ctools.exe`。
 
 ```bash
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin ctools
@@ -30,46 +32,73 @@ cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin ctools
 ## 快速开始
 
 ```bash
-ctools import --current --label work      # 保存当前 Codex 登录
-ctools login --label personal             # 调用 codex login 并保存新账号
-ctools list
-ctools switch work
+ctools codex import --current --label work    # 保存当前 Codex 登录
+ctools codex login --label personal           # 登录并保存另一个 Codex 账号
+ctools codex list                             # 查看已保存的 Codex 账号
+ctools codex switch work                      # 按名称切换 Codex 账号
+ctools agy import --label work                # 保存当前 agy 登录
+ctools agy switch work                        # 切换 agy 账号
 ```
-
-`ctools switch` 会更新所选目录中的 `auth.json`、`config.toml` 和已有会话的可见范围。会话扫描覆盖 `sessions/` 和 `archived_sessions/`，包括 `.jsonl` 和 `.jsonl.zst`。终端会报告更新失败的文件。使用 `--json` 时可读取 `sessionScopeError`。
-
-## 绑定 CODEX_HOME
-
-```bash
-ctools bind "$HOME/.codex-work"
-ctools doctor
-ctools switch work
-ctools switch personal --codex-home "$HOME/.codex-personal"
-ctools unbind
-```
-
-目录优先级依次为 `--codex-home`、已保存的绑定、环境变量 `CODEX_HOME` 和 `~/.codex`。绑定随账号库保存，也适用于 `ctools login`、`import --current`、`provider` 和 `tui`。想在同一目录启动 Codex CLI 时，使用 `CODEX_HOME="$HOME/.codex-work" codex`。
-
-用 `--data-dir <目录>` 可以指定另一份账号库和绑定。默认账号库与 Codex Tools 桌面端共用，macOS 上位于 `~/Library/Application Support/com.carry.codex-tools`。
 
 ## 用法
 
+```text
+ctools codex <命令> [参数] [选项]
+ctools agy <命令> [参数] [选项]
+```
+
 | 命令 | 说明 |
 |---|---|
-| `ctools list --refresh` | 列出账号并刷新额度 |
-| `ctools switch 1` | 切换到列表中的第一个账号 |
-| `ctools switch --best --launch` | 选择剩余额度更合适的账号并启动 Codex App |
-| `ctools import ./auth.json` | 导入一个或多个账号文件，也可传目录 |
-| `ctools export ./accounts.json` | 导出账号库 |
-| `ctools delete work` | 删除指定账号，`--yes` 跳过确认 |
-| `ctools usage work --cached` | 查看账号的缓存用量 |
-| `ctools provider status` | 查看当前 provider 和本地历史统计 |
-| `ctools provider sync` | 将本地历史的 provider 同步到当前配置 |
-| `ctools switch work --preserve-local-projects --dry-run` | 预览本地项目随账号切换的变化 |
-| `ctools tui` | 打开终端账号选择器 |
-| `ctools doctor` / `ctools report` | 检查本机环境或输出完整诊断 |
+| `ctools codex list --refresh` | 列出账号并刷新额度 |
+| `ctools codex switch 1` | 切换到列表中的第一个账号 |
+| `ctools codex switch --best --launch` | 选择剩余额度更合适的账号并启动 Codex App |
+| `ctools codex import ./auth.json` | 导入一个或多个账号文件，也可传目录 |
+| `ctools codex export ./accounts.json` | 导出账号库 |
+| `ctools codex delete work` | 删除指定账号，`--yes` 跳过确认 |
+| `ctools codex usage work --cached` | 查看账号的缓存用量 |
+| `ctools codex provider status` | 查看当前 provider 和本地历史统计 |
+| `ctools codex provider sync` | 将本地历史的 provider 同步到当前配置 |
+| `ctools codex switch work --preserve-local-projects --dry-run` | 预览本地项目随账号切换的变化 |
+| `ctools codex tui` | 打开终端账号选择器 |
+| `ctools codex doctor` / `ctools codex report` | 检查本机环境或输出完整诊断 |
 
-在脚本中添加 `--json` 可读取结构化结果。运行 `ctools <命令> --help` 查看该命令的参数。
+agy 命令见 [agy 账号](#agy-账号)。运行 `ctools codex --help` 或 `ctools agy --help` 查看全部命令和参数。添加 `--json` 可在脚本中读取结构化结果。
+
+## Codex 账号与本地会话
+
+`ctools codex switch` 更新所选 Codex 目录中的 `auth.json` 和 `config.toml`，并将 `sessions/` 和 `archived_sessions/` 中的账号专属会话设为 `account_scoped: false`，覆盖 `.jsonl` 和 `.jsonl.zst`。使用同一目录的账号可以查看这些会话。会话更新失败时，终端会报告对应文件，JSON 输出可查看 `sessionScopeError`。
+
+```bash
+ctools codex bind "$HOME/.codex-work"                               # 为账号库保存目录
+ctools codex switch work                                            # 使用已绑定的目录
+ctools codex switch personal --codex-home "$HOME/.codex-personal"   # 覆盖本次使用的目录
+ctools codex unbind                                                 # 移除绑定
+```
+
+目录绑定也适用于 `login`、`import --current`、`provider` 和 `tui`。启动 Codex CLI 时可用 `CODEX_HOME="$HOME/.codex-work" codex` 选择同一目录。
+
+## agy 账号
+
+agy 的登录保存在 macOS 钥匙串的 `gemini` / `antigravity` 条目中。`ctools agy` 将每个登录存入账号库，切换时写回该条目。目前仅支持 macOS。
+
+```bash
+ctools agy import --label work         # 保存当前 agy 登录
+ctools agy import ./auth --label lab   # 导入凭据文件（agy 钥匙串中的 JSON）
+ctools agy login --label personal      # 保存当前登录后打开 agy，登录另一个账号并退出 agy
+ctools agy list                        # * 标记当前登录
+ctools agy switch personal             # 按序号、名称或邮箱切换
+ctools agy delete work                 # 删除已保存的账号，--yes 跳过确认
+```
+
+切换前会先保存 agy 刷新过的当前登录，未保存过的登录也会一并存入。正在运行的 agy 会话可能仍使用原账号，切换后请重新打开 agy。
+
+## 配置
+
+| 选项 | 说明 |
+|---|---|
+| `--data-dir <目录>` | 指定账号库和目录绑定的存放位置。默认与桌面端共用，macOS 上位于 `~/Library/Application Support/com.zzzyzh.cli-tools` |
+| `--codex-home <目录>` | 仅用于 `ctools codex`，指定本次使用的 Codex 目录，优先于已保存的绑定和环境变量 |
+| `CODEX_HOME` | 未指定或绑定目录时使用的环境变量，缺省为 `~/.codex` |
 
 ## 开发
 

@@ -19,7 +19,7 @@ pub(crate) async fn switch(
     crate::ensure_no_pending_auth_operation(state).await?;
     let store_guard = state.store_lock.lock().await;
     let (mut prepared, mut lifecycle, settings) = {
-        crate::command_line::stop_listening_codex_app_servers()?;
+        crate::command_line::codex::stop_listening_codex_app_servers()?;
         let settings = project_switch::strict_store(&paths.store_path)?.settings;
         let mut lifecycle = project_switch::NativeLifecycle::new(
             paths,

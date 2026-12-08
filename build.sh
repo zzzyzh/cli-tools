@@ -109,4 +109,4 @@ else
   echo "当前 PATH 找不到 ctools。把下面这行加进 shell 配置后再开一个终端:"
   echo "  export PATH=\"${HOME}/.local/bin:\$PATH\""
 fi
-echo "用法: ctools switch <账号>"
+echo "用法: ctools codex switch <账号> / ctools agy switch <账号>"

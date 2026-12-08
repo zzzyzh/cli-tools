@@ -89,7 +89,7 @@
 
 ## 6. 可选：使用 CLI/TUI 管理账号
 
-使用 `ctools list` 查看账号，`ctools switch 1` 切换账号，或用 `ctools tui` 打开终端选择器。安装和目录绑定见 [CLI 用法](README.md)。
+使用 `ctools codex list` 查看账号，`ctools codex switch 1` 切换账号，或用 `ctools codex tui` 打开终端选择器；agy 账号用 `ctools agy`。安装和目录绑定见 [CLI 用法](README.md)。
 
 ## 7. 日常使用建议
 

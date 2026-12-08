@@ -94,7 +94,7 @@ def check_bound_home_switch(root, cli):
 
     def call(*arguments):
         return json.loads(subprocess.run(
-            [str(cli), "--data-dir", str(data), "--json", *arguments],
+            [str(cli), "--data-dir", str(data), "--json", "codex", *arguments],
             text=True, capture_output=True, check=True, timeout=30).stdout)
 
     assert call("bind", str(home))["codexHome"] == str(home)
@@ -125,8 +125,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="codex-tools-cli-smoke-") as directory:
         root = Path(directory).resolve()
         home, data = fixture(root)
-        command = [str(args.cli.resolve()), "--data-dir", str(data), "--codex-home", str(home),
-                   "--json", "switch", "b", "--preserve-local-projects", "--dry-run"]
+        command = [str(args.cli.resolve()), "--data-dir", str(data), "--json", "codex",
+                   "--codex-home", str(home), "switch", "b", "--preserve-local-projects", "--dry-run"]
         before = fingerprint_tree(root)
         output = subprocess.run(command, text=True, capture_output=True, check=True, timeout=30)
         preview = json.loads(output.stdout)

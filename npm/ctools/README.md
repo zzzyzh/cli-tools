@@ -11,21 +11,24 @@ npm i -g @zzzyzh/ctools
 使用：
 
 ```bash
-ctools list --json
-ctools bind "$HOME/.codex-work"
-ctools switch 1
-ctools unbind
-ctools switch --best --launch
-ctools login --label work
-ctools import ./auth.json
-ctools export ./accounts.json
-ctools delete 1
-ctools usage --cached --json
-ctools provider status --json
-ctools provider sync
-ctools doctor --json
-ctools report --json
-ctools tui
+ctools codex list --json
+ctools codex bind "$HOME/.codex-work"
+ctools codex switch 1
+ctools codex unbind
+ctools codex switch --best --launch
+ctools codex login --label work
+ctools codex import ./auth.json
+ctools codex export ./accounts.json
+ctools codex delete 1
+ctools codex usage --cached --json
+ctools codex provider status --json
+ctools codex provider sync
+ctools codex doctor --json
+ctools codex report --json
+ctools codex tui
+ctools agy list
+ctools agy import --label work
+ctools agy switch work
 ctools ui
 ```
 

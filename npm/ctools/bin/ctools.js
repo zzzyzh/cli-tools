@@ -51,40 +51,35 @@ function printHelp() {
 
 Usage:
   ctools ui
-  ctools bind <dir>
-  ctools unbind
-  ctools list [--json]
-  ctools switch <account> [--json]
-  ctools switch --best [--launch]
-  ctools login [--label <name>]
-  ctools import <path...> [--json]
-  ctools export [path] [--json]
-  ctools usage [account] [--cached] [--json]
-  ctools provider status [--json]
-  ctools provider sync
-  ctools provider switch <provider>
-  ctools provider restore [backup-id]
-  ctools doctor [--json]
-  ctools report [--json]
-  ctools tui
+  ctools codex bind <dir>
+  ctools codex unbind
+  ctools codex list [--json]
+  ctools codex switch <account> [--json]
+  ctools codex switch --best [--launch]
+  ctools codex login [--label <name>]
+  ctools codex import <path...> [--json]
+  ctools codex export [path] [--json]
+  ctools codex usage [account] [--cached] [--json]
+  ctools codex provider status [--json]
+  ctools codex provider sync
+  ctools codex provider switch <provider>
+  ctools codex provider restore [backup-id]
+  ctools codex doctor [--json]
+  ctools codex report [--json]
+  ctools codex tui
+  ctools agy list [--json]
+  ctools agy import [--label <name>]
+  ctools agy login [--label <name>]
+  ctools agy switch <account>
+  ctools agy delete <account> [--yes]
 
 Commands:
   ui       Open the installed Codex Tools desktop app
-  bind     Save a CODEX_HOME for this account store
-  unbind   Remove the saved CODEX_HOME
-  list     List stored accounts
-  switch   Switch accounts and share local session history
-  login    Run official codex login, then import the auth result
-  import   Import auth/account JSON files or auth from the selected CODEX_HOME
-  export   Export stored accounts as JSON
-  usage    Refresh or show account usage
-  provider Inspect or repair Codex history provider metadata
-  doctor   Check local paths, Codex CLI, auth files, and account store
-  report   Print a full diagnostic report
-  tui      Open a terminal account selector
+  codex    Manage Codex accounts, CODEX_HOME bindings, and local history
+  agy      Save and switch agy (Antigravity CLI) accounts
 
-Use --codex-home <dir> to override the selected Codex directory.
-Run "ctools <command> --help" for command-specific options.`);
+Use "ctools codex --codex-home <dir> ..." to override the selected Codex directory.
+Run "ctools codex --help" or "ctools agy --help" for subcommands.`);
 }
 
 function resolveNativeBinary() {

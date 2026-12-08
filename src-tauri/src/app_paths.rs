@@ -60,7 +60,7 @@ pub(crate) fn codex_dir() -> Result<PathBuf, String> {
     }
 
     // Codex reads and writes auth.json under CODEX_HOME. Honor the same
-    // variable so `ctools switch` updates the directory the CLI actually uses.
+    // variable so `ctools codex switch` updates the directory the CLI actually uses.
     if let Some(path) = env_path("CODEX_HOME") {
         return Ok(path);
     }
