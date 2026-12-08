@@ -43,11 +43,11 @@ fi
 case "$profile" in
   dev)
     product_name="Codex Tools Menu Bar Dev"
-    bundle_id="com.carry.codex-tools.menubar-dev"
+    bundle_id="com.zzzyzh.cli-tools.menubar-dev"
     ;;
   acceptance)
     product_name="Codex Tools Menu Bar Acceptance"
-    bundle_id="com.carry.codex-tools"
+    bundle_id="com.zzzyzh.cli-tools"
     ;;
   -h|--help|"")
     usage
@@ -77,11 +77,11 @@ if [[ "$data_dir" == "$profile_runtime/"* ]]; then
   chmod 700 "$data_dir"
 fi
 
-if [[ "$profile" == "acceptance" && "$bundle_id" != "com.carry.codex-tools" ]]; then
+if [[ "$profile" == "acceptance" && "$bundle_id" != "com.zzzyzh.cli-tools" ]]; then
   echo "Acceptance builds must use the production Bundle ID." >&2
   exit 1
 fi
-if [[ "$profile" == "dev" && "$bundle_id" == "com.carry.codex-tools" ]]; then
+if [[ "$profile" == "dev" && "$bundle_id" == "com.zzzyzh.cli-tools" ]]; then
   echo "Development builds must not use the production Bundle ID." >&2
   exit 1
 fi
@@ -93,7 +93,7 @@ running_codex_tools_apps() {
     for (var i = 0; i < apps.count; i++) {
       var app = apps.objectAtIndex(i);
       var identifier = ObjC.unwrap(app.bundleIdentifier);
-      if (identifier && identifier.indexOf("com.carry.codex-tools") === 0) {
+      if (identifier && identifier.indexOf("com.zzzyzh.cli-tools") === 0) {
         var url = app.bundleURL;
         var path = url ? ObjC.unwrap(url.path) : "<unknown path>";
         console.log(identifier + "\t" + path);
@@ -144,7 +144,7 @@ check_control_center_records() {
     ' <<<"$tracked_json"
   )"
   foreign_references="$(
-    jq -r --arg prefix "com.carry.codex-tools" '
+    jq -r --arg prefix "com.zzzyzh.cli-tools" '
       .[]
       | select(type == "object" and has("isAllowed"))
       | . as $entry
@@ -161,9 +161,9 @@ check_control_center_records() {
   )"
   stale_identities="$(
     jq -r \
-      --arg prefix "com.carry.codex-tools" \
-      --arg production "com.carry.codex-tools" \
-      --arg development "com.carry.codex-tools.menubar-dev" '
+      --arg prefix "com.zzzyzh.cli-tools" \
+      --arg production "com.zzzyzh.cli-tools" \
+      --arg development "com.zzzyzh.cli-tools.menubar-dev" '
         [
           .[]
           | select(type == "object" and has("isAllowed"))

@@ -18,7 +18,7 @@ import sys
 output, user_home, repo = sys.argv[1:]
 protected = [
     '.codex',
-    'Library/Application Support/com.carry.codex-tools',
+    'Library/Application Support/com.zzzyzh.cli-tools',
     'Library/Application Support/Codex',
     'Library/Application Support/com.openai.codex',
 ]

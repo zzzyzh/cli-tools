@@ -8,7 +8,7 @@ use tauri::Manager;
 
 const DEV_APP_DATA_DIR_ENV: &str = "CODEX_TOOLS_DEV_DATA_DIR";
 const DEV_CODEX_DIR_ENV: &str = "CODEX_TOOLS_DEV_CODEX_DIR";
-const APP_IDENTIFIER: &str = "com.carry.codex-tools";
+const APP_IDENTIFIER: &str = "com.zzzyzh.cli-tools";
 static CLI_CODEX_HOME: OnceLock<PathBuf> = OnceLock::new();
 
 pub(crate) fn set_cli_codex_home(path: PathBuf) {

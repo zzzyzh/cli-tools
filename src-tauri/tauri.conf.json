@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Codex Tools",
   "version": "3.2.1",
-  "identifier": "com.carry.codex-tools",
+  "identifier": "com.zzzyzh.cli-tools",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",

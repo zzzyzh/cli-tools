@@ -27,7 +27,7 @@ def private_write(path, content):
 
 def prepare(root):
     source = Path.home() / ".codex"
-    data = Path.home() / "Library/Application Support/com.carry.codex-tools"
+    data = Path.home() / "Library/Application Support/com.zzzyzh.cli-tools"
     home = root / "codex-home"
     pool = root / "pool"
     for path in [home, pool, root / "workspace"]:

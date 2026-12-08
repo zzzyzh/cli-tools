@@ -41,9 +41,9 @@ use crate::windows_tray_icon::{render_windows_tray_icon, static_codex_tools_icon
 #[cfg(target_os = "macos")]
 const MACOS_ONBOARDING_PREVIEW_PERCENT: f64 = 100.0;
 #[cfg(target_os = "macos")]
-const MACOS_TEXT_STATUS_AUTOSAVE_NAME: &str = "com.carry.codex-tools.status-item.text";
+const MACOS_TEXT_STATUS_AUTOSAVE_NAME: &str = "com.zzzyzh.cli-tools.status-item.text";
 #[cfg(target_os = "macos")]
-const MACOS_QUOTA_STATUS_AUTOSAVE_NAME: &str = "com.carry.codex-tools.status-item.quota";
+const MACOS_QUOTA_STATUS_AUTOSAVE_NAME: &str = "com.zzzyzh.cli-tools.status-item.quota";
 #[cfg(target_os = "windows")]
 const WINDOWS_WIDGET_STALE_AFTER_SECONDS: i64 = 10 * 60;
 
