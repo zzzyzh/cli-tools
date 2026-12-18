@@ -79,7 +79,7 @@ ctools codex unbind                                                 # 移除绑�
 
 ## agy 账号
 
-agy 的登录保存在 macOS 钥匙串的 `gemini` / `antigravity` 条目中。`ctools agy` 将每个登录存入账号库，切换时写回该条目。目前仅支持 macOS。
+`ctools agy` 支持 macOS 上的普通登录和统一登录。切换时按凭据类型选择 `gemini` 钥匙串中的 `antigravity` 或 `antigravity-unified` 条目，并同步 `~/.gemini/antigravity-unified-session` 标记。
 
 ```bash
 ctools agy import --label work         # 保存当前 agy 登录
@@ -90,7 +90,7 @@ ctools agy switch personal             # 按序号、名称或邮箱切换
 ctools agy delete work                 # 删除已保存的账号，--yes 跳过确认
 ```
 
-切换前会先保存 agy 刷新过的当前登录，未保存过的登录也会一并存入。正在运行的 agy 会话可能仍使用原账号，切换后请重新打开 agy。
+切换前会先保存 agy 刷新过的当前登录，未保存过的登录也会一并存入。切换后请重新打开 agy，用 `agy login --status` 核对账号。如果曾设置 `AGY_UNIFIED_LOGIN=false`，请先执行 `unset AGY_UNIFIED_LOGIN` 并移除 shell 配置中的对应设置，才能切换到统一登录账号。
 
 ## 配置
 

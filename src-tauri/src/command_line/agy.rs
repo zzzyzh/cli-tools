@@ -15,10 +15,63 @@ use serde::Serialize;
 use crate::store_lock;
 use crate::utils;
 
-// agy 通过 go-keyring 把登录保存在钥匙串的 gemini/antigravity 条目里。
 const KEYCHAIN_SERVICE: &str = "gemini";
-const KEYCHAIN_ACCOUNT: &str = "antigravity";
 const KEYRING_PREFIX: &str = "go-keyring-base64:";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LoginKind {
+    Legacy,
+    Unified,
+}
+
+impl LoginKind {
+    fn account(self) -> &'static str {
+        match self {
+            Self::Legacy => "antigravity",
+            Self::Unified => "antigravity-unified",
+        }
+    }
+
+    // 两个条目可以同时存在。agy 通过空的会话标记选择统一登录。
+    fn active(marker: &Path, enabled: bool) -> Result<Self, String> {
+        if enabled
+            && marker
+                .try_exists()
+                .map_err(|e| format!("读取 agy 会话标记失败: {e}"))?
+        {
+            Ok(Self::Unified)
+        } else {
+            Ok(Self::Legacy)
+        }
+    }
+
+    fn activate(self, marker: &Path) -> Result<(), String> {
+        match self {
+            Self::Unified => {
+                if let Some(parent) = marker.parent() {
+                    fs::create_dir_all(parent).map_err(|e| format!("创建 agy 目录失败: {e}"))?;
+                }
+                match utils::private_create_new_options().open(marker) {
+                    Ok(_) => Ok(()),
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+                    Err(e) => Err(format!("创建 agy 会话标记失败: {e}")),
+                }
+            }
+            Self::Legacy => match fs::remove_file(marker) {
+                Ok(()) => Ok(()),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+                Err(e) => Err(format!("移除 agy 会话标记失败: {e}")),
+            },
+        }
+    }
+}
+
+fn unified_enabled(value: &str) -> bool {
+    matches!(
+        value.to_ascii_lowercase().as_str(),
+        "" | "1" | "true" | "on"
+    )
+}
 
 #[derive(Debug, Subcommand)]
 pub(super) enum AgyCommand {
@@ -91,9 +144,14 @@ impl AgyAccount {
 pub(super) fn run(command: AgyCommand, store_path: &Path, json: bool) -> Result<(), String> {
     let path = store_path.with_file_name("agy-accounts.json");
     let mut store = read_store(&path)?;
+    let marker = dirs::home_dir()
+        .ok_or("无法定位 agy 用户目录")?
+        .join(".gemini/antigravity-unified-session");
+    let enabled = unified_enabled(&std::env::var("AGY_UNIFIED_LOGIN").unwrap_or_default());
+    let active = LoginKind::active(&marker, enabled)?;
     match command {
         AgyCommand::List => {
-            let current = read_live()?
+            let current = read_live(active)?
                 .map(|credential| credential_email(&credential))
                 .transpose()?;
             print_accounts(&store, current.as_deref(), json)
@@ -102,25 +160,29 @@ pub(super) fn run(command: AgyCommand, store_path: &Path, json: bool) -> Result<
             let from_live = file.is_none();
             let credential = match file {
                 Some(file) => read_credential_file(&file)?,
-                None => read_live()?.ok_or("agy 当前未登录")?,
+                None => read_live(active)?.ok_or("agy 当前未登录")?,
             };
             let index = upsert(&mut store, credential, label)?;
             write_store(&path, &store)?;
             print_result("saved", &store.accounts[index], from_live, json)
         }
         AgyCommand::Login { label } => {
-            let previous = read_live()?;
+            let previous = read_live(active)?;
             if let Some(credential) = previous.clone() {
                 let index = upsert(&mut store, credential, None)?;
                 write_store(&path, &store)?;
                 eprintln!("已保存当前 agy 登录 {}", store.accounts[index].email);
             }
-            delete_live()?;
+            delete_live(active)?;
             eprintln!("请在 agy 中完成登录，然后退出 agy。");
             let launched = Command::new("agy").status();
-            let Some(credential) = read_live()? else {
+            let current = LoginKind::active(&marker, enabled)?;
+            let Some(credential) = read_live(current)? else {
                 if let Some(previous) = &previous {
-                    write_live(previous)?;
+                    write_live(active, previous)?;
+                }
+                if enabled {
+                    active.activate(&marker)?;
                 }
                 return Err(match (launched, previous.is_some()) {
                     (Err(error), _) => format!("启动 agy 失败: {error}"),
@@ -134,12 +196,34 @@ pub(super) fn run(command: AgyCommand, store_path: &Path, json: bool) -> Result<
         }
         AgyCommand::Switch { account } => {
             let index = resolve(&store, &account)?;
-            // 先收回 agy 刷新过的当前登录，未保存的登录也一并存入账号库，避免被覆盖后丢失。
-            if let Some(credential) = read_live()? {
-                upsert(&mut store, credential, None)?;
+            let current = read_live(active)?;
+            if let Some(credential) = &current {
+                upsert(&mut store, credential.clone(), None)?;
             }
-            write_live(&store.accounts[index].credential)?;
+            let target = credential_kind(&store.accounts[index].credential)?;
+            if target == LoginKind::Unified && !enabled {
+                return Err("统一登录已关闭，请先执行 unset AGY_UNIFIED_LOGIN".to_string());
+            }
+            let existing = if active == target {
+                current
+            } else {
+                let other = read_live(target)?;
+                if let Some(credential) = &other {
+                    save_untracked(&mut store, credential)?;
+                }
+                other
+            };
             write_store(&path, &store)?;
+            let credential = &store.accounts[index].credential;
+            if existing.as_ref() != Some(credential) {
+                write_live(target, credential)?;
+            }
+            if active != target {
+                target.activate(&marker)?;
+            }
+            if LoginKind::active(&marker, enabled)? != target {
+                return Err("agy 会话标记与目标登录不一致".into());
+            }
             print_result("switched to", &store.accounts[index], true, json)
         }
         AgyCommand::Delete { account, yes } => {
@@ -183,21 +267,44 @@ fn read_credential_file(path: &Path) -> Result<String, String> {
     }
 }
 
-fn credential_email(credential: &str) -> Result<String, String> {
+fn decode_credential(credential: &str) -> Result<serde_json::Value, String> {
     let bytes = match credential.strip_prefix(KEYRING_PREFIX) {
         Some(encoded) => STANDARD
             .decode(encoded)
             .map_err(|_| "agy 登录凭据格式无法识别".to_string())?,
         None => credential.as_bytes().to_vec(),
     };
-    let value: serde_json::Value =
-        serde_json::from_slice(&bytes).map_err(|_| "agy 登录凭据格式无法识别".to_string())?;
-    value
+    serde_json::from_slice(&bytes).map_err(|_| "agy 登录凭据格式无法识别".to_string())
+}
+
+fn credential_kind(credential: &str) -> Result<LoginKind, String> {
+    if decode_credential(credential)?["unified"] == true {
+        Ok(LoginKind::Unified)
+    } else {
+        Ok(LoginKind::Legacy)
+    }
+}
+
+fn credential_email(credential: &str) -> Result<String, String> {
+    decode_credential(credential)?
         .get("id_token_email")
         .and_then(serde_json::Value::as_str)
         .filter(|email| !email.is_empty())
         .map(str::to_string)
         .ok_or_else(|| "agy 登录凭据缺少邮箱".to_string())
+}
+
+// 切换登录类型前保留另一条目中尚未导入的账号，避免旧凭据覆盖账号库中的新登录。
+fn save_untracked(store: &mut AgyStore, credential: &str) -> Result<(), String> {
+    let email = credential_email(credential)?;
+    if !store
+        .accounts
+        .iter()
+        .any(|a| a.email.eq_ignore_ascii_case(&email))
+    {
+        upsert(store, credential.to_owned(), None)?;
+    }
+    Ok(())
 }
 
 fn upsert(
@@ -321,14 +428,14 @@ fn print_result(
     Ok(())
 }
 
-fn read_live() -> Result<Option<String>, String> {
+fn read_live(kind: LoginKind) -> Result<Option<String>, String> {
     let output = security(
         &[
             "find-generic-password",
             "-s",
             KEYCHAIN_SERVICE,
             "-a",
-            KEYCHAIN_ACCOUNT,
+            kind.account(),
             "-w",
         ],
         None,
@@ -347,8 +454,9 @@ fn read_live() -> Result<Option<String>, String> {
     }
 }
 
-fn write_live(credential: &str) -> Result<(), String> {
+fn write_live(kind: LoginKind, credential: &str) -> Result<(), String> {
     // 经 stdin 交给 `security -i`，凭据不出现在进程参数里；条目访问权限与 agy 自己写入时一致。
+    let account = kind.account();
     let hex = credential
         .bytes()
         .map(|byte| format!("{byte:02x}"))
@@ -356,24 +464,23 @@ fn write_live(credential: &str) -> Result<(), String> {
     let output = security(
         &["-i"],
         Some(format!(
-            "add-generic-password -U -s {KEYCHAIN_SERVICE} -a {KEYCHAIN_ACCOUNT} -X {hex}\n"
+            "add-generic-password -U -s {KEYCHAIN_SERVICE} -a {account} -X {hex}\n"
         )),
     )?;
-    if output.status.success() {
-        Ok(())
-    } else {
-        Err(security_error("写入", &output))
+    if !output.status.success() || read_live(kind)?.as_deref() != Some(credential) {
+        return Err("写入 agy 钥匙串后校验失败".into());
     }
+    Ok(())
 }
 
-fn delete_live() -> Result<(), String> {
+fn delete_live(kind: LoginKind) -> Result<(), String> {
     let output = security(
         &[
             "delete-generic-password",
             "-s",
             KEYCHAIN_SERVICE,
             "-a",
-            KEYCHAIN_ACCOUNT,
+            kind.account(),
         ],
         None,
     )?;
@@ -432,6 +539,57 @@ mod tests {
             "id_token_email": email,
         });
         format!("{KEYRING_PREFIX}{}", STANDARD.encode(value.to_string()))
+    }
+
+    #[test]
+    fn chooses_keychain_item_from_original_credential() {
+        let old = credential("legacy@example.com", "t");
+        assert_eq!(credential_kind(&old).unwrap().account(), "antigravity");
+        let plain = r#"{"id_token_email":"new@example.com","unified":true}"#;
+        let encoded = format!("{KEYRING_PREFIX}{}", STANDARD.encode(plain));
+        for raw in [plain, encoded.as_str()] {
+            assert_eq!(
+                credential_kind(raw).unwrap().account(),
+                "antigravity-unified"
+            );
+            assert_eq!(credential_email(raw).unwrap(), "new@example.com");
+        }
+        assert_eq!(
+            credential_kind(r#"{"unified":false}"#).unwrap(),
+            LoginKind::Legacy
+        );
+    }
+
+    #[test]
+    fn session_marker_round_trips_and_respects_login_override() {
+        let dir = std::env::temp_dir().join(format!("ctools-agy-{}", uuid::Uuid::new_v4()));
+        let marker = dir.join("antigravity-unified-session");
+        let active = |value| LoginKind::active(&marker, unified_enabled(value)).unwrap();
+        assert_eq!(active(""), LoginKind::Legacy);
+        LoginKind::Unified.activate(&marker).unwrap();
+        assert_eq!(fs::metadata(&marker).unwrap().len(), 0);
+        for value in ["", "1", "TRUE", "on"] {
+            assert_eq!(active(value), LoginKind::Unified);
+        }
+        for value in ["0", "false", "off"] {
+            assert_eq!(active(value), LoginKind::Legacy);
+        }
+        LoginKind::Legacy.activate(&marker).unwrap();
+        assert_eq!(active("true"), LoginKind::Legacy);
+        fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn inactive_login_is_saved_without_replacing_a_refreshed_account() {
+        let mut store = AgyStore::default();
+        let fresh = credential("a@example.com", "new");
+        upsert(&mut store, fresh.clone(), Some("work".into())).unwrap();
+        save_untracked(&mut store, &credential("A@example.com", "old")).unwrap();
+        save_untracked(&mut store, &credential("b@example.com", "other")).unwrap();
+        assert_eq!(store.accounts.len(), 2);
+        assert_eq!(store.accounts[0].credential, fresh);
+        assert_eq!(store.accounts[0].label, "work");
+        assert_eq!(store.accounts[1].email, "b@example.com");
     }
 
     #[test]
